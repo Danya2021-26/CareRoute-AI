@@ -26,11 +26,29 @@ const aiRoutes = require('./routes/ai');
 const app = express();
 const server = http.createServer(app);
 
+// ---------------------------------------------------------------
+// Allowed origins for BOTH REST (cors) and Socket.IO
+// Replace the prod URL with your real deployed frontend URL.
+// ---------------------------------------------------------------
+const ALLOWED_ORIGINS = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5173',
+  'https://your-frontend.vercel.app'   // ← change to your real frontend
+];
+
 // Socket.io for Real-Time Doctor <-> Patient Healthcare Chat
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST']
+    origin: (origin, callback) => {
+      // Allow server-to-server / tools with no Origin header
+      if (!origin) return callback(null, true);
+      if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+      return callback(new Error(`Socket.IO CORS blocked: ${origin}`));
+    },
+    methods: ['GET', 'POST'],
+    credentials: true
   }
 });
 
@@ -47,9 +65,23 @@ io.use((socket, next) => {
   }
 });
 
+// ---------------------------------------------------------------
+// Express CORS — MUST be registered before any routes
+// ---------------------------------------------------------------
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true); // curl / Postman / SSR
+    if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+    return callback(new Error(`REST CORS blocked: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.options('*', cors()); // preflight
+
 // Middleware
-app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
