@@ -1,6 +1,6 @@
+// services/chatSync.js
 import {
   STORES,
-  authHeaders,
   createOperationId,
   currentSession,
   dispatchSyncUpdated,
@@ -9,6 +9,7 @@ import {
   withStores
 } from './careRouteDb';
 import { getPatientSyncStatus, syncPendingPatientRecords } from './patientRecords';
+import * as api from './api';
 
 let chatSyncInFlight = null;
 let chatSyncError = '';
@@ -46,9 +47,7 @@ export const getCachedConversations = async () => {
 export const fetchAndCacheConversations = async (token, accessMeta = {}) => {
   try {
     if (!navigator.onLine) throw new TypeError('Offline');
-    const res = await fetch('/api/chat/conversations', {
-      headers: authHeaders(token)
-    });
+    const res = await api.get('/api/chat/conversations', token);
     if (!res.ok) throw new Error('Failed to load conversations.');
     const data = await res.json();
     const list = Array.isArray(data) ? data : [];
@@ -80,9 +79,7 @@ export const getConversationMessages = async (conversationId, token) => {
 
   try {
     if (!navigator.onLine) throw new TypeError('Offline');
-    const res = await fetch(`/api/chat/history/${conversationId}`, {
-      headers: authHeaders(token)
-    });
+    const res = await api.get(`/api/chat/history/${conversationId}`, token);
     if (!res.ok) throw new Error('Failed to retrieve chat history.');
     const serverMessages = await res.json();
     const normalizedServer = (Array.isArray(serverMessages) ? serverMessages : []).map(msg => ({
@@ -189,11 +186,7 @@ export const syncPendingChatMessages = async (token) => {
 
     for (const op of ops) {
       try {
-        const res = await fetch('/api/chat/send', {
-          method: 'POST',
-          headers: authHeaders(token, true),
-          body: JSON.stringify(op.payload)
-        });
+        const res = await api.post('/api/chat/send', op.payload, token);
 
         if (res.status === 408 || res.status === 429 || res.status >= 500 || res.status === 401) {
           chatSyncError = 'Temporary server delay while syncing messages.';

@@ -1,3 +1,4 @@
+// services/careRouteDb.js
 export const DATABASE_NAME = 'CareRoute';
 export const DATABASE_VERSION = 1;
 
@@ -48,11 +49,6 @@ export const currentSession = (token) => {
   }
   return activeToken ? decodeSession(activeToken) : null;
 };
-
-export const authHeaders = (token, json = false) => ({
-  ...(json ? { 'Content-Type': 'application/json' } : {}),
-  ...(token ? { Authorization: `Bearer ${token}` } : {})
-});
 
 export const networkUnavailable = (error) =>
   !navigator.onLine ||

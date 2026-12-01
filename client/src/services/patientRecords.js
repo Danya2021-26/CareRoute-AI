@@ -1,6 +1,6 @@
+// services/patientRecords.js
 import {
   STORES,
-  authHeaders,
   createHexId,
   createOperationId,
   currentSession,
@@ -10,6 +10,7 @@ import {
   withStore,
   withStores
 } from './careRouteDb';
+import * as api from './api';
 
 const SYNC_REQUEST_TIMEOUT_MS = 20000;
 let syncInFlight = null;
@@ -179,11 +180,11 @@ const persistServerPatient = async (patient) => {
   return record;
 };
 
-const fetchForSync = async (url, options) => {
+const fetchForSync = async (endpoint, options, token) => {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), SYNC_REQUEST_TIMEOUT_MS);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    return await api.request(endpoint, { ...options, signal: controller.signal }, token);
   } catch (error) {
     if (controller.signal.aborted) {
       const timeoutError = new Error('Patient record synchronization timed out.');
@@ -388,9 +389,8 @@ const syncPendingPatientRecordsImpl = async (token) => {
 
       const response = await fetchForSync(endpoint, {
         method: creating || observing || visiting ? 'POST' : 'PATCH',
-        headers: authHeaders(token, true),
         body: JSON.stringify(bodyPayload)
-      });
+      }, token);
 
       if (response.status === 408 || response.status === 429 || response.status >= 500) {
         return 'retry';
@@ -831,9 +831,7 @@ export const getPatientRecords = async (filters, token, access) => {
   let serverPatients;
   try {
     if (!navigator.onLine) throw new TypeError('Offline');
-    const response = await fetch(`/api/patients?${params.toString()}`, {
-      headers: authHeaders(token)
-    });
+    const response = await api.get(`/api/patients?${params.toString()}`, token);
     if (!response.ok) throw new Error('Failed to retrieve patient records.');
     serverPatients = await response.json();
   } catch (error) {
@@ -905,9 +903,7 @@ const filterPatients = (patients, filters = {}) => patients.filter(patient => {
 export const getPatientRecord = async (id, token, access) => {
   try {
     if (!navigator.onLine) throw new TypeError('Offline');
-    const response = await fetch(`/api/patients/${id}`, {
-      headers: authHeaders(token)
-    });
+    const response = await api.get(`/api/patients/${id}`, token);
     if (!response.ok) {
       const result = await response.json();
       if (response.status === 404 && await mutationForPatient(String(id), 'create')) {
@@ -1029,7 +1025,6 @@ export const computeLocalOLS = (readings = [], threshold = 160, metricName = 'Sy
   };
 };
 
-// Session profile & app cache helpers (keeps sensitive medical data out of plain-text localStorage)
 export const saveSessionProfile = async (userId, profile) => {
   if (!userId || !profile) return;
   await withStore(STORES.SESSION_PROFILES, 'readwrite', store =>
