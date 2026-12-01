@@ -1,6 +1,6 @@
-# CareRoute AI v2 — Offline-First Longitudinal Health Intelligence Platform & Google Gemini Integration
+# CareRoute AI  — Offline-First Longitudinal Health Intelligence Platform & Google Gemini Integration
 
-**Problem Statement ID:** DL-SJBIT-HK26-SSF010  
+ 
 **Tagline:** *One doctor. Many villages. One intelligent patient history — even offline.*  
 **Primary Users:** Traveling Field Doctors (e.g., Dr. Ravi Kumar) & Rural Patients (e.g., Lakshmi Devi)  
 **Database:** MongoDB / MongoDB Atlas (with automatic graceful fallback when disconnected)  
