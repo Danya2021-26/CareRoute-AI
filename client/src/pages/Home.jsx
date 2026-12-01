@@ -54,8 +54,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold text-emerald-300">CareRoute AI v2 Live Sandbox:</span>
-            <span className="text-slate-300 hidden sm:inline">Problem Statement DL-SJBIT-HK26-SSF010</span>
+            <span className="font-semibold text-emerald-300">CareRoute AI Live Sandbox:</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -92,7 +91,7 @@ export default function Home() {
           <div className="text-center max-w-3xl mx-auto space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold shadow-sm">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Empowering Traveling Doctors with AI (DL-SJBIT-HK26-SSF010)</span>
+              <span>Empowering Traveling Doctors with AI</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
@@ -181,7 +180,6 @@ export default function Home() {
                 />
                 <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-emerald-300">
                   <span>Selected Circuit: <strong className="text-white">{demoVillage} Village, {demoDistrict.toUpperCase()} District</strong></span>
-                  <span className="text-[11px] bg-emerald-500/20 px-2 py-0.5 rounded text-emerald-200">Connected to MongoDB Atlas</span>
                 </div>
               </div>
             </div>
@@ -262,8 +260,8 @@ export default function Home() {
       {/* Footer */}
       <footer className="mt-auto bg-slate-900 text-white text-xs py-8 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center space-y-2">
-          <div className="font-bold text-emerald-400">CareRoute AI v2 Platform</div>
-          <div className="text-slate-400">Problem Statement ID: DL-SJBIT-HK26-SSF010 | Empowering Traveling Doctors with AI</div>
+          <div className="font-bold text-emerald-400">CareRoute AI Platform</div>
+          <div className="text-slate-400">Empowering Traveling Doctors with AI</div>
           <div className="text-slate-500 text-[11px]">Key principle: AI supports, the doctor decides.</div>
         </div>
       </footer>

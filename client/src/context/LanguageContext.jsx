@@ -3,7 +3,7 @@ import React, { createContext, useContext } from 'react';
 const LanguageContext = createContext(null);
 
 const translations = {
-  appTitle: 'CareRoute AI v2',
+  appTitle: 'CareRoute AI',
   tagline: 'One doctor. Many villages. One intelligent patient history — even offline.',
   navDashboard: 'Dashboard',
   navPatients: 'Patient Circuit',

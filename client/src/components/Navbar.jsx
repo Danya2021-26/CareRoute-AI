@@ -15,8 +15,6 @@ import {
   ShieldAlert,
   Wifi,
   WifiOff,
-  RefreshCw,
-  AlertTriangle,
   Users,
   LayoutDashboard,
   HeartPulse
@@ -27,7 +25,7 @@ export default function Navbar() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(false);
   const [syncStatus, setSyncStatus] = useState({
     pendingCount: 0,
     failedCount: 0,
@@ -46,8 +44,8 @@ export default function Navbar() {
 
   useEffect(() => {
     let active = true;
+    let latestConnectivityCheck = 0;
     const refreshSyncStatus = () => {
-      setIsOnline(navigator.onLine);
       getCombinedSyncStatus(token)
         .then(status => {
           if (active) setSyncStatus(status);
@@ -55,15 +53,42 @@ export default function Navbar() {
         .catch(error => console.error('Failed to check sync status:', error));
     };
 
+    const checkConnectivity = async () => {
+      const checkId = ++latestConnectivityCheck;
+      try {
+        // A same-origin API can still be reachable on localhost without an
+        // internet connection. Probe a public endpoint to detect that case.
+        const response = await fetch(`https://www.google.com/generate_204?careroute_check=${Date.now()}`, {
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(4000)
+        });
+        if (active && checkId === latestConnectivityCheck) {
+          setIsOnline(response.type === 'opaque' || response.ok);
+        }
+      } catch {
+        if (active && checkId === latestConnectivityCheck) setIsOnline(false);
+      }
+    };
+
+    const handleOnline = () => checkConnectivity();
+    const handleOffline = () => {
+      latestConnectivityCheck += 1;
+      setIsOnline(false);
+    };
+
+    checkConnectivity();
     refreshSyncStatus();
-    window.addEventListener('online', refreshSyncStatus);
-    window.addEventListener('offline', refreshSyncStatus);
+    const connectivityTimer = window.setInterval(checkConnectivity, 5000);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     window.addEventListener('patient-records-updated', refreshSyncStatus);
     window.addEventListener('careroute-sync-updated', refreshSyncStatus);
     return () => {
       active = false;
-      window.removeEventListener('online', refreshSyncStatus);
-      window.removeEventListener('offline', refreshSyncStatus);
+      window.clearInterval(connectivityTimer);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
       window.removeEventListener('patient-records-updated', refreshSyncStatus);
       window.removeEventListener('careroute-sync-updated', refreshSyncStatus);
     };
@@ -78,21 +103,7 @@ export default function Navbar() {
     }
   };
 
-  const syncStatusLabel = !isOnline
-    ? (syncStatus.pendingCount > 0 ? `${t('statusOffline')} · Pending Sync (${syncStatus.pendingCount})` : t('statusOffline'))
-    : syncStatus.isSyncing
-      ? t('statusSyncing')
-      : syncStatus.failedCount > 0 || syncStatus.syncError
-        ? `${t('statusSyncError')}${syncStatus.failedCount > 0 ? ` (${syncStatus.failedCount})` : ''}`
-        : syncStatus.conflictCount > 0 && syncStatus.pendingCount === 0
-          ? t('statusSyncConflict')
-          : syncStatus.isRetrying
-            ? t('statusRetrying')
-            : syncStatus.pendingCount > 0
-              ? `${t('statusOnlinePending')} (${syncStatus.pendingCount})`
-              : syncStatus.conflictCount > 0
-                ? t('statusSyncConflict')
-                : t('statusOnlineSynced');
+  const syncStatusLabel = isOnline ? t('statusOnlineSynced') : t('statusOffline');
 
   const syncStatusTitle = syncStatus.syncError ||
     (syncStatus.conflictCount > 0
@@ -101,13 +112,6 @@ export default function Navbar() {
         ? 'Click to synchronize pending items now'
         : undefined);
 
-  const isHealthySynced = isOnline &&
-    syncStatus.pendingCount === 0 &&
-    syncStatus.failedCount === 0 &&
-    syncStatus.conflictCount === 0 &&
-    !syncStatus.syncError;
-
-  const isFailed = isOnline && (syncStatus.failedCount > 0 || Boolean(syncStatus.syncError));
   const canRetry = isOnline && Boolean(token) && (syncStatus.pendingCount > 0 || syncStatus.failedCount > 0);
 
   return (
@@ -121,9 +125,6 @@ export default function Navbar() {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-lg text-slate-900 tracking-tight">CareRoute AI</span>
-              <span className="text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded tracking-wide">
-                v2
-              </span>
             </div>
             <p className="text-[11px] text-slate-500 hidden sm:block">{t('navSubtitle')}</p>
           </div>
@@ -245,34 +246,24 @@ export default function Navbar() {
 
         {/* Right Action Bar */}
         <div className="flex items-center gap-2.5">
-          {/* Offline / Online / Syncing / Synced / Sync Failed Pill */}
+          {/* Offline / Online Connectivity Pill */}
           <button
             type="button"
             onClick={canRetry ? handleManualSync : undefined}
             disabled={!canRetry}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-              !isOnline
-                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                : isFailed
-                  ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
-                  : syncStatus.isSyncing
-                    ? 'bg-sky-50 text-sky-800 border-sky-200'
-                    : isHealthySynced
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              isOnline
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-amber-50 text-amber-800 border-amber-200'
             }`}
             role="status"
             aria-live="polite"
             title={syncStatusTitle}
           >
-            {!isOnline ? (
-              <WifiOff className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            ) : syncStatus.isSyncing ? (
-              <RefreshCw className="w-3.5 h-3.5 text-sky-600 animate-spin shrink-0" />
-            ) : isFailed ? (
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+            {isOnline ? (
+              <Wifi className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             ) : (
-              <Wifi className={`w-3.5 h-3.5 shrink-0 ${isHealthySynced ? 'text-emerald-600' : 'text-amber-600'}`} />
+              <WifiOff className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             )}
             <span className="truncate max-w-[170px] sm:max-w-none">{syncStatusLabel}</span>
           </button>
