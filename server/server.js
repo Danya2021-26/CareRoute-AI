@@ -36,7 +36,8 @@ const ALLOWED_ORIGINS = [
   'http://127.0.0.1:3000',
   'http://127.0.0.1:5173',
   'https://careroute-ai-frontend-new.onrender.com',
-  'https://careroute-ai-client.onrender.com'   // ← change to your real frontend
+  'https://careroute-ai-client.onrender.com',
+  'https://careroute-ai-wm7j.onrender.com'
 ];
 
 // Socket.io for Real-Time Doctor <-> Patient Healthcare Chat
