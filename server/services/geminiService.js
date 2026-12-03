@@ -5,7 +5,7 @@ const {
 } = require('./aiGuardrails');
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const GEMINI_TIMEOUT_MS = 15000;
+const GEMINI_TIMEOUT_MS = 45000;
 
 class GeminiServiceError extends Error {
   constructor(code, status, message) {
