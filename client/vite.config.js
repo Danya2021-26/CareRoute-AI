@@ -11,18 +11,18 @@ export default defineConfig({
 
     proxy: {
       '/api': {
-        target: 'https://careroute-ai-backend.onrender.com',
+        target: 'https://careroute-ai-server.onrender.com',
         changeOrigin: true
       },
 
       '/socket.io': {
-        target: 'https://careroute-ai-backend.onrender.com',
+        target: 'https://careroute-ai-server.onrender.com',
         changeOrigin: true,
         ws: true
       },
 
       '/uploads': {
-        target: 'https://careroute-ai-backend.onrender.com',
+        target: 'https://careroute-ai-server.onrender.com',
         changeOrigin: true
       }
     }

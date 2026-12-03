@@ -1,6 +1,6 @@
 
 // services/api.js
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://careroute-ai-backend.onrender.com'; // Adjust based on your environment
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://careroute-ai-server.onrender.com'; // Adjust based on your environment
 
 /**
  * Centralized fetch wrapper
